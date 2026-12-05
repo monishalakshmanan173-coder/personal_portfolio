@@ -21,6 +21,7 @@ router.post("/", (req, res) => {
     db.query(sql, [name, email, message], (err, result) => {
         if (err) {
             console.error("Database Error:", err);
+            console.error("Full Database Error:", err.code, err.message);
 
             return res.status(500).json({
                 success: false,
