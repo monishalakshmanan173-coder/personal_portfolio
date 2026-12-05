@@ -1,10 +1,11 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const mysql = require("mysql2/promise");
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
     console.log("CONTACT API CALLED");
-    const { name, email, message } = req.body;
+
+    const { name, email, message } = req.body || {};
 
     if (!name || !email || !message) {
         return res.status(400).json({
@@ -13,27 +14,51 @@ router.post("/", (req, res) => {
         });
     }
 
-    const sql = `
-        INSERT INTO contacts (name, email, message)
-        VALUES (?, ?, ?)
-    `;
+    let connection;
 
-    db.query(sql, [name, email, message], (err, result) => {
-        if (err) {
-            console.error("Database Error:", err);
-            console.error("Full Database Error:", err.code, err.message);
+    try {
+        connection = await mysql.createConnection({
+            host: process.env.DB_HOST,
+            port: 4000,
+            user: process.env.DB_USER,
+            password: process.env.DB_PASSWORD,
+            database: process.env.DB_NAME,
+            ssl: {
+                minVersion: "TLSv1.2"
+            },
+            connectTimeout: 10000
+        });
 
-            return res.status(500).json({
-                success: false,
-                message: "Failed to save contact"
-            });
-        }
+        const sql = `
+            INSERT INTO contacts (name, email, message)
+            VALUES (?, ?, ?)
+        `;
 
-        res.status(200).json({
+        await connection.execute(sql, [name, email, message]);
+
+        return res.status(200).json({
             success: true,
             message: "Contact form submitted and saved successfully!"
         });
-    });
+
+    } catch (err) {
+        console.error("DATABASE ERROR CODE:", err.code);
+        console.error("DATABASE ERROR MESSAGE:", err.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to save contact"
+        });
+
+    } finally {
+        if (connection) {
+            try {
+                await connection.end();
+            } catch (closeError) {
+                console.error("DB CLOSE ERROR:", closeError.message);
+            }
+        }
+    }
 });
 
 module.exports = router;

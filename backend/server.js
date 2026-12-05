@@ -4,9 +4,6 @@ require("dotenv").config({
     path: require("path").join(__dirname, ".env")
 });
 
-// Database Connection
-require("./config/db");
-
 const app = express();
 const PORT = 5000;
 
