@@ -1,26 +1,47 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const mysql = require("mysql2/promise");
 
-// Get All Skills
-router.get("/", (req, res) => {
-    const sql = "SELECT * FROM skills";
+router.get("/", async (req, res) => {
+    let connection;
 
-    db.query(sql, (err, results) => {
-        if (err) {
-            console.error("Skills API Error:", err);
+    try {
+        connection = await mysql.createConnection({
+            host: process.env.DB_HOST,
+            port: 4000,
+            user: process.env.DB_USER,
+            password: process.env.DB_PASSWORD,
+            database: process.env.DB_NAME,
+            ssl: {
+                minVersion: "TLSv1.2"
+            },
+            connectTimeout: 10000
+        });
 
-            return res.status(500).json({
-                success: false,
-                message: "Failed to fetch skills"
-            });
-        }
+        const [results] = await connection.execute(
+            "SELECT * FROM skills"
+        );
 
         res.status(200).json({
             success: true,
             skills: results
         });
-    });
+
+    } catch (err) {
+        console.error("SKILLS DATABASE ERROR:", err.code, err.message);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to fetch skills"
+        });
+
+    } finally {
+        if (connection) {
+            await connection.end().catch(err =>
+                console.error("SKILLS DB CLOSE ERROR:", err.message)
+            );
+        }
+    }
 });
 
 module.exports = router;

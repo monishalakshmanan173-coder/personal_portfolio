@@ -1,26 +1,47 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const mysql = require("mysql2/promise");
 
-// Get All Projects
-router.get("/", (req, res) => {
-    const sql = "SELECT * FROM projects";
+router.get("/", async (req, res) => {
+    let connection;
 
-    db.query(sql, (err, results) => {
-        if (err) {
-            console.error("Projects API Error:", err);
+    try {
+        connection = await mysql.createConnection({
+            host: process.env.DB_HOST,
+            port: 4000,
+            user: process.env.DB_USER,
+            password: process.env.DB_PASSWORD,
+            database: process.env.DB_NAME,
+            ssl: {
+                minVersion: "TLSv1.2"
+            },
+            connectTimeout: 10000
+        });
 
-            return res.status(500).json({
-                success: false,
-                message: "Failed to fetch projects"
-            });
-        }
+        const [results] = await connection.execute(
+            "SELECT * FROM projects"
+        );
 
         res.status(200).json({
             success: true,
             projects: results
         });
-    });
+
+    } catch (err) {
+        console.error("PROJECTS DATABASE ERROR:", err.code, err.message);
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to fetch projects"
+        });
+
+    } finally {
+        if (connection) {
+            await connection.end().catch(err =>
+                console.error("PROJECTS DB CLOSE ERROR:", err.message)
+            );
+        }
+    }
 });
 
 module.exports = router;
