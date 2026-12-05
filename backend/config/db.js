@@ -14,13 +14,4 @@ const db = mysql.createPool({
     queueLimit: 0
 });
 
-db.getConnection((err, connection) => {
-    if (err) {
-        console.log("Database connection failed:", err);
-    } else {
-        console.log("MySQL Database Connected Successfully!");
-        connection.release();
-    }
-});
-
 module.exports = db;
