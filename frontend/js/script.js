@@ -2,6 +2,15 @@
 // PERSONAL PORTFOLIO JAVASCRIPT
 // ===================================
 
+const isLocalFrontend =
+    window.location.protocol === 'file:' ||
+    window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1';
+
+const API_BASE_URL = isLocalFrontend
+    ? 'http://localhost:5000'
+    : 'https://personal-portfolio-bend-dwnadzx19-monisha15.vercel.app';
+
 
 // 1. Smooth Scrolling
 
@@ -49,7 +58,7 @@ if (contactForm) {
         }
 
         try {
-            const response = await fetch('http://localhost:5000/api/contact', {
+            const response = await fetch(`${API_BASE_URL}/api/contact`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -140,7 +149,7 @@ async function loadSkills() {
 
     try {
 
-        const response = await fetch('http://localhost:5000/api/skills');
+        const response = await fetch(`${API_BASE_URL}/api/skills`);
 
         const data = await response.json();
 
@@ -186,7 +195,7 @@ async function loadProjects() {
 
     try {
 
-        const response = await fetch('http://localhost:5000/api/projects');
+        const response = await fetch(`${API_BASE_URL}/api/projects`);
 
         const data = await response.json();
 
